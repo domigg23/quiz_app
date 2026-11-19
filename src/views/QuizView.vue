@@ -33,7 +33,7 @@ async function start() {
   error.value = ''
   retryAction.value = 'start'
   try {
-    const source = route.query.modus==='wiederholen' ? session.result?.runId : undefined
+    const source = route.query.modus==='wiederholen' ? (route.query.quelle || session.result?.runId) : undefined
     if (route.query.modus==='wiederholen' && !source) throw new Error('Keine gespeicherte Runde zum Wiederholen vorhanden.')
     const data = await request('/api/runs', {
       method:'POST', body:JSON.stringify({

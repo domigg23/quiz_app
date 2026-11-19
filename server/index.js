@@ -43,12 +43,20 @@ try {
   console.log(`Quiz-Server: http://${process.env.HOST||'127.0.0.1'}:${server.address().port} → MySQL (${process.env.DB_NAME||'quiz_app'})`)
   process.send?.('ready')
 }catch(error){
-  console.error('Quiz-Server konnte nicht starten:',error.code||error.message)
-  console.error('Bitte MySQL-Dienst und die Angaben in server/.env prüfen.')
+  if(error.code==='EADDRINUSE'){
+    console.error('Port '+(process.env.PORT||3001)+' ist bereits belegt. Die Quiz-API läuft vermutlich schon.')
+    console.error('Beende die andere Quiz-Instanz mit Strg+C und starte danach npm run dev erneut.')
+  }else{
+    console.error('Quiz-Server konnte nicht starten:',error.code||error.message)
+    console.error('Bitte MySQL-Dienst und die Angaben in server/.env prüfen.')
+  }
   await db?.close()
   process.exit(1)
 }
+let shuttingDown=false
 async function shutdown(){
+  if(shuttingDown)return
+  shuttingDown=true
   server.closeIdleConnections()
   await new Promise(resolve=>server.close(resolve))
   await db.close()
@@ -56,3 +64,6 @@ async function shutdown(){
 }
 process.once('SIGINT',shutdown)
 process.once('SIGTERM',shutdown)
+
+// Keine API im Hintergrund zurücklassen, wenn der gemeinsame Starter endet.
+if(process.send)process.once('disconnect',shutdown)
