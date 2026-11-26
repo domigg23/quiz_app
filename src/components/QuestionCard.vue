@@ -1,9 +1,20 @@
 <script setup>
+// Zeigt eine Frage und meldet die angeklickte Antwort an die Quizseite zurück.
 import { nextTick, ref, watch } from 'vue'
-const props = defineProps({ question:Object, feedback:Object, locked:Boolean })
+// Props sind die Daten der übergeordneten Quizseite: Frage, Auswertung und Sperrzustand.
+const props = defineProps({ question: Object, feedback: Object, locked: Boolean })
+// Ein Event meldet die ausgewählte Antwort zurück. Diese Komponente vergibt selbst keine Punkte.
 defineEmits(['answer'])
-const heading=ref(null)
-watch(()=>props.question?.id,async()=>{ await nextTick(); heading.value?.focus() },{immediate:true})
+const heading = ref(null)
+// Nach einem Fragenwechsel den Fokus auf die Überschrift setzen; das hilft bei Tastaturbedienung.
+watch(
+  () => props.question?.id,
+  async () => {
+    await nextTick()
+    heading.value?.focus()
+  },
+  { immediate: true }
+)
 </script>
 <template>
   <section v-if="question" class="question-card" aria-labelledby="question-title">
@@ -20,6 +31,7 @@ watch(()=>props.question?.id,async()=>{ await nextTick(); heading.value?.focus()
         <span v-if="feedback && index===feedback.correctIndex" class="answer-state">✓ Richtige Lösung</span>
       </button>
     </div>
+    <!-- Die Erklärung wird erst nach der Auswertung durch den Server angezeigt. -->
     <div v-if="feedback" class="explanation" role="status" aria-atomic="true">
       <strong>{{ feedback.correct ? 'Richtig!' : feedback.timedOut ? 'Zeit abgelaufen.' : 'Leider falsch.' }}</strong>
       <p>Richtige Antwort: {{ question.answers[feedback.correctIndex] }}</p>

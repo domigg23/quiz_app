@@ -1,6 +1,16 @@
 <script setup>
+// Stellt das Ergebnis dar; Neustart und Wiederholung werden als Events gemeldet.
 import { onMounted, ref } from 'vue'
-defineProps({ score: Number, total: Number, percentage: Number, bestScore: Number, isPractice: Boolean, missedCount: Number })
+// Die Ergebnisse werden als Props von der Ergebnisseite übernommen.
+defineProps({
+  score: Number,
+  total: Number,
+  percentage: Number,
+  bestScore: Number,
+  isPractice: Boolean,
+  missedCount: Number
+})
+// Die Knöpfe melden nur, was gewünscht ist; die übergeordnete Seite übernimmt den Seitenwechsel.
 defineEmits(['restart', 'practice'])
 const heading = ref(null)
 onMounted(() => heading.value?.focus())

@@ -7,7 +7,6 @@
     "dev": "node scripts/dev.js",
     "build": "vite build --configLoader runner",
     "preview": "vite preview --configLoader runner",
-    "test": "node --test",
     "dev:client": "vite --configLoader runner",
     "dev:server": "node server/index.js",
     "start": "node server/index.js"

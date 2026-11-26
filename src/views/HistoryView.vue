@@ -1,24 +1,33 @@
 <script setup>
+// Zeigt die abgeschlossenen Runden des angemeldeten Kontos aus MySQL.
 import { onMounted, ref } from 'vue'
 import { request } from '../api'
-const items=ref([])
-const page=ref(1)
-const total=ref(0)
-const loading=ref(false)
-const error=ref('')
-async function load(target=page.value) {
-  loading.value=true
-  error.value=''
+// Ergebnisse und aktuelle Seitennummer werden für die Anzeige gespeichert.
+const items = ref([])
+const page = ref(1)
+const total = ref(0)
+const loading = ref(false)
+const error = ref('')
+// Lädt eine Seite des persönlichen Verlaufs aus MySQL, statt nur Browserdaten anzuzeigen.
+async function load(target = page.value) {
+  loading.value = true
+  error.value = ''
   try {
-    const data=await request('/api/history?page='+target)
-    items.value=data.items
-    page.value=data.page
-    total.value=data.total
-  } catch(e) { error.value=e.message }
-  finally { loading.value=false }
+    const data = await request('/api/history?page=' + target)
+    items.value = data.items
+    page.value = data.page
+    total.value = data.total
+  } catch (caughtError) {
+    error.value = caughtError.message
+  } finally {
+    loading.value = false
+  }
 }
-function date(value) { return new Date(value).toLocaleString('de-AT') }
-onMounted(()=>load())
+// Formatiert den gespeicherten Zeitpunkt für eine gut lesbare österreichische Datumsanzeige.
+function date(value) {
+  return new Date(value).toLocaleString('de-AT')
+}
+onMounted(() => load())
 </script>
 <template>
   <section aria-labelledby="history-title">

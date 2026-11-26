@@ -1,24 +1,44 @@
 <script setup>
+// Themenauswahl mit Suche, Filtern und Master-Detail-Ansicht.
 import { computed, ref, watch } from 'vue'
 import { catalog, selectedId, loadQuizzes } from '../stores/quiz'
 
+// Suchtext, Kategorie und Schwierigkeit sind mit den Eingabefeldern verbunden.
 const search = ref('')
 const category = ref('')
 const difficulty = ref('alle')
-const countFor = quiz => quiz.questions.filter(q => difficulty.value === 'alle' || q.difficulty === difficulty.value).length
-const categories = computed(() => [...new Set(catalog.quizzes.map(quiz => quiz.category))].sort())
+// Berechnet die Fragenanzahl für die ausgewählte Schwierigkeit.
+const countFor = (quiz) =>
+  quiz.questions.filter(
+    (q) => difficulty.value === 'alle' || q.difficulty === difficulty.value
+  ).length
+const categories = computed(() =>
+  [...new Set(catalog.quizzes.map((quiz) => quiz.category))].sort()
+)
+// computed berechnet die sichtbare Themenliste neu, sobald Suchtext, Kategorie oder Daten geändert werden.
 const filteredQuizzes = computed(() => {
   const term = search.value.trim().toLocaleLowerCase('de')
-  return catalog.quizzes.filter(quiz =>
-    (!category.value || quiz.category === category.value) &&
-    `${quiz.title} ${quiz.category} ${quiz.description}`.toLocaleLowerCase('de').includes(term)
-  )
+  return catalog.quizzes.filter((quiz) => {
+    const matchesCategory = !category.value || quiz.category === category.value
+    const text = `${quiz.title} ${quiz.category} ${quiz.description}`
+    const matchesSearch = text.toLocaleLowerCase('de').includes(term)
+    return matchesCategory && matchesSearch
+  })
 })
-const selected = computed(() => filteredQuizzes.value.find(quiz => quiz.id === selectedId.value))
-// Keep the detail panel inside the visible selection, including after loading/filtering.
-watch(filteredQuizzes, quizzes => {
-  if (!quizzes.some(quiz => quiz.id === selectedId.value)) selectedId.value = quizzes[0]?.id ?? ''
-}, { immediate: true })
+// Das ausgewählte Quiz liefert die Informationen für die Detailansicht.
+const selected = computed(() =>
+  filteredQuizzes.value.find((quiz) => quiz.id === selectedId.value)
+)
+// Nach dem Filtern ein sichtbares Thema auswählen, damit Liste und Detailansicht zusammenpassen.
+watch(
+  filteredQuizzes,
+  (quizzes) => {
+    if (!quizzes.some((quiz) => quiz.id === selectedId.value)) {
+      selectedId.value = quizzes[0]?.id ?? ''
+    }
+  },
+  { immediate: true }
+)
 function resetFilters() {
   search.value = ''
   category.value = ''
@@ -58,6 +78,7 @@ function resetFilters() {
     </div>
     <p class="catalog-count" role="status">{{ filteredQuizzes.length }} von {{ catalog.quizzes.length }} Themen</p>
     <div v-if="filteredQuizzes.length" class="master-detail">
+      <!-- Master: die anklickbare Themenliste. -->
       <aside aria-label="Quizthemen">
         <button v-for="quiz in filteredQuizzes" :key="quiz.id" class="topic-button"
           :class="{ active: selected?.id === quiz.id }" :aria-pressed="selected?.id === quiz.id"
@@ -66,6 +87,7 @@ function resetFilters() {
           <strong>{{ quiz.title }}</strong><span>{{ countFor(quiz) }} Fragen</span>
         </button>
       </aside>
+      <!-- Detail: Informationen zum aktuell ausgewählten Thema. -->
       <section v-if="selected" id="quiz-detail" class="question-card quiz-detail" aria-labelledby="detail-title">
         <p class="eyebrow">{{ selected.category }}</p><h2 id="detail-title">{{ selected.title }}</h2>
         <p>{{ selected.description }}</p>

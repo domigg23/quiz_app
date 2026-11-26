@@ -1,5 +1,12 @@
 <script setup>
-defineProps({ current: Number, total: Number, score: Number, timeLeft: Number, progress: Number })
+// Zeigt Frageposition, Punkte, verbleibende Zeit und Fortschritt.
+defineProps({
+  current: Number,
+  total: Number,
+  score: Number,
+  timeLeft: Number,
+  progress: Number
+})
 </script>
 <template>
   <header class="quiz-header">

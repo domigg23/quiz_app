@@ -1,39 +1,74 @@
 <script setup>
+// Formular zum Erstellen eigener Quizze oder zum Ergänzen eigener Fragen.
 import { computed, reactive, ref } from 'vue'
 import { request } from '../api'
 import { catalog, loadQuizzes, selectedId } from '../stores/quiz'
-const mode=ref('quiz')
-const title=ref('')
-const category=ref('')
-const description=ref('')
-const quizId=ref('')
-const busy=ref(false)
-const error=ref('')
-const saved=ref(null)
-const draft=()=>({key:crypto.randomUUID(),question:'',answers:['','','',''],correctIndex:0,explanation:'',difficulty:'mittel'})
-const questions=reactive([draft()])
-const selectedQuiz=computed(()=>catalog.quizzes.find(q=>q.id===quizId.value))
-function add() { if(questions.length<50)questions.push(draft()) }
-function remove(index) { if(questions.length>1)questions.splice(index,1) }
+const mode = ref('quiz')
+const title = ref('')
+const category = ref('')
+const description = ref('')
+const quizId = ref('')
+const busy = ref(false)
+const error = ref('')
+const saved = ref(null)
+// Eine neue leere Frage mit vier Antworten. key hilft Vue, die Formularblöcke auseinanderzuhalten.
+const draft = () => ({
+  key: crypto.randomUUID(),
+  question: '',
+  answers: ['', '', '', ''],
+  correctIndex: 0,
+  explanation: '',
+  difficulty: 'mittel'
+})
+// Die Fragenliste ist reaktiv: Neue und entfernte Fragen erscheinen sofort im Formular.
+const questions = reactive([draft()])
+const selectedQuiz = computed(() => catalog.quizzes.find((q) => q.id === quizId.value))
+function add() {
+  if (questions.length < 50) {
+    questions.push(draft())
+  }
+}
+function remove(index) {
+  if (questions.length > 1) {
+    questions.splice(index, 1)
+  }
+}
+// Sendet je nach Auswahl ein neues Quiz oder zusätzliche Fragen an die API.
 async function save() {
-  busy.value=true
-  error.value=''
-  saved.value=null
-  const data={questions:questions.map(({key,...question})=>question)}
-  if(mode.value==='quiz')Object.assign(data,{title:title.value,category:category.value,description:description.value})
-  try {
-    const created=await request(mode.value==='quiz'?'/api/quizzes':'/api/quizzes/'+quizId.value+'/questions',{
-      method:'POST',body:JSON.stringify(data)
+  busy.value = true
+  error.value = ''
+  saved.value = null
+  // Der interne Formular-Schlüssel key wird nicht an die Datenbank geschickt.
+  const data = { questions: questions.map(({ key, ...question }) => question) }
+  if (mode.value === 'quiz') {
+    Object.assign(data, {
+      title: title.value,
+      category: category.value,
+      description: description.value
     })
-    selectedId.value=created.id
+  }
+  try {
+    const created = await request(
+      mode.value === 'quiz'
+        ? '/api/quizzes'
+        : '/api/quizzes/' + quizId.value + '/questions',
+      {
+        method: 'POST',
+        body: JSON.stringify(data)
+      }
+    )
+    selectedId.value = created.id
     await loadQuizzes()
-    saved.value=created
-    title.value=''
-    category.value=''
-    description.value=''
-    questions.splice(0,questions.length,draft())
-  } catch(e) { error.value=e.message }
-  finally { busy.value=false }
+    saved.value = created
+    title.value = ''
+    category.value = ''
+    description.value = ''
+    questions.splice(0, questions.length, draft())
+  } catch (caughtError) {
+    error.value = caughtError.message
+  } finally {
+    busy.value = false
+  }
 }
 </script>
 <template>

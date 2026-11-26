@@ -23,7 +23,7 @@ Trage deine MySQL-Zugangsdaten in server/.env ein:
 DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME.
 Standard: 127.0.0.1, 3306, quiz_app als Datenbankname.
 Passwörter gehören nur in die lokale .env und nicht nach GitHub.
-Für Datenbankinitialisierung und Tests benötigt der konfigurierte Benutzer passende CREATE-Rechte.
+Für die Datenbankinitialisierung benötigt der konfigurierte Benutzer passende CREATE-Rechte.
 
 ## Starten
 ```powershell
@@ -49,13 +49,14 @@ npm start
 Hier läuft nur der Node-Server, der sowohl dist als auch die API bereitstellt.
 Die Datenbank muss ebenfalls laufen. Ein statischer Upload von dist allein reicht nicht.
 
-## Tabellen und Fragenimport
+## Tabellen und vorhandene Fragen
 - quizzes: Themen, Beschreibungen und Reihenfolge.
 - questions: Fragen, Antworten, richtige Antwort, Erklärung und Schwierigkeit.
 - rounds: gemischte Quizrunden, abgegebene Antworten und Ergebnisse.
 
-server/database.js legt die MySQL-Tabellen an und importiert fehlende Fragen aus server/seed-quizzes.json.
-Der Seed enthält 70 Fragen. Vorhandene MySQL-Einträge werden nicht überschrieben.
+server/database.js verbindet sich mit MySQL und legt fehlende Tabellen an.
+Es gibt keinen automatischen Fragenimport. Die vorhandenen Fragen werden ausschließlich aus MySQL gelesen.
+Eine neue, leere Datenbank bleibt zunächst leer. Inhalte können nach der Registrierung über „Quiz erstellen“ angelegt oder aus einer vorhandenen MySQL-Sicherung übernommen werden.
 MySQL speichert Daten im Datenverzeichnis seines Dienstes, nicht als Datei im Git-Projekt.
 
 ## Funktionen
@@ -83,7 +84,7 @@ Passwörter: 10–128 Zeichen. Es werden keine Klartextpasswörter gespeichert.
 - Eine Begrenzung der Anmeldeversuche und gleichzeitig laufenden Hash-Berechnungen schützt den lokalen Server.
 - Abmelden löscht die Sitzung in MySQL und das Cookie.
 - SQL-Abfragen prüfen owner_id; fremde Runden und private Quizze werden nicht gefunden (404).
-- Die 70 mitgelieferten Fragen sind gemeinsam sichtbar. Eigene Quizze und Ergänzungen zu bestehenden Themen sind nur für ihr Konto sichtbar.
+- Vorhandene gemeinsame Fragen sind für alle Konten sichtbar. Eigene Quizze und Ergänzungen zu bestehenden Themen sind nur für ihr Konto sichtbar.
 - Das erste registrierte Konto übernimmt bisherige kontolose Runden und eigene Inhalte. Später registrierte Konten starten ohne diese persönlichen Daten.
 - Browserspeicher für Ergebnisverweis und Bestwerte wird nach Konto-ID getrennt.
 - Bestehende Runden werden bei der Umstellung nicht gelöscht.
@@ -122,7 +123,6 @@ Die Tabelle questions enthält question, answers_json, correct_index, explanatio
 correct_index beginnt bei 0; answers_json ist eine JSON-Liste mit Antworttexten.
 Neue Fragen benötigen eine gültige quiz_id. Die id kann MySQL automatisch vergeben.
 Änderungen gelten für neue Quizrunden. Laufende Runden behalten ihren Snapshot.
-Der Seed bleibt für die Ersteinrichtung und das Ergänzen fehlender IDs erhalten.
 Eigene MySQL-Änderungen werden nicht automatisch über Git verteilt.
 
 ## Wichtige Dateien
@@ -134,7 +134,6 @@ Eigene MySQL-Änderungen werden nicht automatisch über Git verteilt.
 - server/index.js: eigenständiger HTTP-Server, Konfiguration und statische Dateien.
 - server/api.js: Endpunkte und Quizlogik.
 - server/database.js: eine einzelne MySQL-Verbindung über mysql2, ohne Verbindungspool.
-- server/seed-quizzes.json: mitgelieferter Fragenbestand.
 - server/.env.example: Konfigurationsvorlage ohne Zugangsdaten.
 - scripts/dev.js: startet Client und Server als getrennte Prozesse.
 - vite.config.js: Vue und API-Weiterleitung an Port 3001.
@@ -162,15 +161,6 @@ InnoDB-Transaktionen und SELECT FOR UPDATE sperren eine Runde während der Auswe
 So verändern gleichzeitige Anfragen nicht gegenseitig den Punktestand.
 Frage-IDs werden von MySQL mit AUTO_INCREMENT vergeben.
 Runden sind über zufällige UUIDs erreichbar. Die App hat keine öffentliche Benutzerverwaltung.
-
-## Testen
-```powershell
-npm test
-npm run build
-```
-Die Integrationstests benötigen den MySQL-Zugang aus server/.env.
-Sie erstellen getrennte Datenbanken mit zufälligen Namen quiz_app_test_* und entfernen nur diese wieder.
-Die Anwendungsdatenbank quiz_app wird von Tests nicht gelöscht.
 
 ## Schulanforderungen
 Master-Detail: Themenliste und Details.

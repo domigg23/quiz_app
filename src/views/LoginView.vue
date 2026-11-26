@@ -1,41 +1,58 @@
 <script setup>
+// Anmeldung und Registrierung: Eingaben erfassen und an die API senden.
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authenticate } from '../stores/auth'
-const router=useRouter()
-const route=useRoute()
-const mode=ref('login')
-const username=ref('')
-const password=ref('')
-const confirmation=ref('')
-const showPassword=ref(false)
-const showConfirmation=ref(false)
-const busy=ref(false)
-const error=ref('')
+const router = useRouter()
+const route = useRoute()
+// mode schaltet zwischen Anmeldung und Registrierung um. ref aktualisiert das Formular automatisch.
+const mode = ref('login')
+const username = ref('')
+const password = ref('')
+const confirmation = ref('')
+const showPassword = ref(false)
+const showConfirmation = ref(false)
+const busy = ref(false)
+const error = ref('')
+// Beim Wechsel des Formulars Passwörter und alte Fehlermeldungen leeren.
 function change(value) {
-  if(mode.value===value)return
-  mode.value=value
-  password.value=''
-  confirmation.value=''
-  showPassword.value=false
-  showConfirmation.value=false
-  error.value=''
-}
-async function submit() {
-  error.value=''
-  if(mode.value==='register' && password.value!==confirmation.value){
-    error.value='Die Passwörter stimmen nicht überein.'
+  if (mode.value === value) {
     return
   }
-  busy.value=true
+  mode.value = value
+  password.value = ''
+  confirmation.value = ''
+  showPassword.value = false
+  showConfirmation.value = false
+  error.value = ''
+}
+// Prüft die Wiederholung des Passworts und sendet die Anmeldung oder Registrierung an den Server.
+async function submit() {
+  error.value = ''
+  if (mode.value === 'register' && password.value !== confirmation.value) {
+    error.value = 'Die Passwörter stimmen nicht überein.'
+    return
+  }
+  busy.value = true
   try {
-    await authenticate(mode.value,username.value,password.value)
-    password.value=''
-    confirmation.value=''
-    const next=route.query.weiter
-    await router.replace(typeof next==='string' && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/anmelden')?next:'/')
-  } catch(e){error.value=e.message}
-  finally{busy.value=false}
+    await authenticate(mode.value, username.value, password.value)
+    password.value = ''
+    confirmation.value = ''
+    // Nach der Anmeldung nur zu einer internen Seite weiterleiten, nicht zu einer fremden Webseite.
+    const next = route.query.weiter
+    await router.replace(
+      typeof next === 'string' &&
+        next.startsWith('/') &&
+        !next.startsWith('//') &&
+        !next.startsWith('/anmelden')
+        ? next
+        : '/'
+    )
+  } catch (caughtError) {
+    error.value = caughtError.message
+  } finally {
+    busy.value = false
+  }
 }
 </script>
 
@@ -128,6 +145,7 @@ async function submit() {
 </template>
 
 <style scoped>
+/* Desktop: Einführungsbereich und Anmeldeformular nebeneinander. */
 .auth-scene { display:grid; grid-template-columns:1fr 1.12fr; gap:40px; align-items:center; padding:20px 0 12px; }
 .auth-intro { min-width:0; }
 .intro-label { display:flex; align-items:center; gap:9px; color:#c4c9ed; font-size:.75rem; font-weight:600; letter-spacing:.02em; }
@@ -150,6 +168,7 @@ async function submit() {
 .mini-answer-right { color:#b5f7dd; border-color:#a8efd857; background:#a8efd811; }
 .mini-answer-right strong { font-weight:500; font-size:.56rem; }
 .illustration-spark { position:absolute; left:260px; top:52px; color:#b5adf4; font-size:2.5rem; transform:rotate(15deg); }
+/* Helle Formularfläche als Kontrast zum dunklen Hintergrund. */
 .auth-panel { color:#202738; background:#fafbff; padding:32px; border-radius:24px; border:1px solid #fff8; box-shadow:0 24px 70px #0003; color-scheme:light; min-width:0; }
 .auth-switch { display:grid; grid-template-columns:1fr 1fr; padding:4px; gap:4px; border-radius:12px; background:#eaecf4; }
 .auth-switch button { border:0; background:transparent; padding:11px 8px; color:#596175; font-size:.83rem; font-weight:650; border-radius:9px; cursor:pointer; transition:background .15s,color .15s; }
@@ -183,6 +202,7 @@ async function submit() {
 .auth-spinner { width:15px; height:15px; border:2px solid #fff5; border-top-color:white; border-radius:50%; animation:auth-spin .8s linear infinite; }
 @keyframes auth-spin { to { transform:rotate(360deg); } }
 .auth-panel :is(button,input):focus-visible { outline-color:#6550cf; }
+/* Auf kleinen Bildschirmen stehen die Bereiche untereinander. */
 @media(max-width:760px) {
   .auth-scene { grid-template-columns:1fr; max-width:460px; margin:0 auto; gap:28px; padding-top:4px; }
   .auth-intro h1 { font-size:2.5rem; margin:14px 0 12px; }
